@@ -16,12 +16,16 @@ for _, name in ipairs({"TestUI", "Hub1File", "HubV2", "KainvWStyle"}) do
     end
 end
 
+local UI_VERSION = "v3.1-UI"
+local DEFAULT_SIZE = UDim2.fromOffset(440, 250)
+local DEFAULT_POS = UDim2.fromScale(0.5, 0.5)
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "KainvWStyle"
 gui.ResetOnSpawn = false
 gui.Parent = PlayerGui
 
--- Nút nổi thu gọn / mở (kiểu W-azure)
+-- Nút nổi thu gọn / mở (kiểu W-style)
 local floatBtn = Instance.new("ImageButton")
 floatBtn.Size = UDim2.fromOffset(52, 52)
 floatBtn.Position = UDim2.new(0.05, 0, 0.45, 0)
@@ -47,14 +51,18 @@ floatLabel.Parent = floatBtn
 
 -- Khung chính W-style
 local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(440, 250)
-main.Position = UDim2.fromScale(0.5, 0.5)
+main.Size = DEFAULT_SIZE
+main.Position = DEFAULT_POS
 main.AnchorPoint = Vector2.new(0.5, 0.5)
 main.BackgroundColor3 = Color3.fromRGB(20, 22, 27)
 main.BorderSizePixel = 0
 main.Active = true
 main.Parent = gui
 Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
+
+local uiScale = Instance.new("UIScale")
+uiScale.Scale = 1
+uiScale.Parent = main
 
 -- Header
 local header = Instance.new("Frame")
@@ -68,7 +76,7 @@ local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -90, 1, 0)
 title.Position = UDim2.fromOffset(10, 0)
 title.BackgroundTransparency = 1
-title.Text = "Kainv Hub  |  W-Style v3"
+title.Text = "Kainv Hub  |  W-Style " .. UI_VERSION
 title.TextColor3 = Color3.fromRGB(245, 248, 255)
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.GothamBold
@@ -88,12 +96,12 @@ Instance.new("UICorner", hideBtn).CornerRadius = UDim.new(0, 5)
 
 -- Sidebar trái (tab)
 local side = Instance.new("ScrollingFrame")
-side.Size = UDim2.new(0, 118, 1, -42)
+side.Size = UDim2.new(0, 128, 1, -42)
 side.Position = UDim2.fromOffset(6, 38)
 side.BackgroundColor3 = Color3.fromRGB(25, 28, 34)
 side.BorderSizePixel = 0
 side.ScrollBarThickness = 3
-side.CanvasSize = UDim2.new(0, 0, 0, 440)
+side.CanvasSize = UDim2.new(0, 0, 0, 475)
 side.Parent = main
 Instance.new("UICorner", side).CornerRadius = UDim.new(0, 6)
 
@@ -103,8 +111,8 @@ sideLayout.Parent = side
 
 -- Khu nội dung phải
 local content = Instance.new("Frame")
-content.Size = UDim2.new(1, -134, 1, -42)
-content.Position = UDim2.fromOffset(128, 38)
+content.Size = UDim2.new(1, -144, 1, -42)
+content.Position = UDim2.fromOffset(138, 38)
 content.BackgroundTransparency = 1
 content.Parent = main
 
@@ -140,7 +148,91 @@ floatBtn.MouseButton1Click:Connect(function()
     main.Visible = not main.Visible
 end)
 
--- Flags & Helpers
+-- Hệ thống Theme UI (Dark / Light)
+local themes = {
+    Dark = {
+        Main = Color3.fromRGB(20, 22, 27),
+        Header = Color3.fromRGB(28, 31, 38),
+        Side = Color3.fromRGB(25, 28, 34),
+        TabIdle = Color3.fromRGB(34, 38, 48),
+        TabActive = Color3.fromRGB(42, 92, 68),
+        Section = Color3.fromRGB(30, 34, 42),
+        Card = Color3.fromRGB(38, 42, 52),
+        Action = Color3.fromRGB(50, 56, 70),
+        Text = Color3.fromRGB(240, 244, 250),
+        Muted = Color3.fromRGB(160, 200, 255),
+        BadgeUnknown = Color3.fromRGB(58, 62, 72),
+    },
+    Light = {
+        Main = Color3.fromRGB(236, 240, 245),
+        Header = Color3.fromRGB(220, 226, 234),
+        Side = Color3.fromRGB(226, 231, 238),
+        TabIdle = Color3.fromRGB(206, 213, 223),
+        TabActive = Color3.fromRGB(46, 125, 86),
+        Section = Color3.fromRGB(210, 217, 227),
+        Card = Color3.fromRGB(248, 250, 252),
+        Action = Color3.fromRGB(194, 203, 216),
+        Text = Color3.fromRGB(24, 28, 34),
+        Muted = Color3.fromRGB(42, 74, 118),
+        BadgeUnknown = Color3.fromRGB(186, 194, 206),
+    },
+}
+
+local currentThemeName = "Dark"
+local currentTransparency = 0
+local themedFrames = {}
+local themedButtons = {}
+local themedLabels = {}
+local themedSections = {}
+local themedStatusBadges = {}
+local tabs = {}
+local activeTabName = "Main Farm"
+
+local function applyTheme(themeName)
+    currentThemeName = themeName
+    local pal = themes[themeName] or themes.Dark
+
+    main.BackgroundColor3 = pal.Main
+    main.BackgroundTransparency = currentTransparency
+    header.BackgroundColor3 = pal.Header
+    header.BackgroundTransparency = currentTransparency
+    side.BackgroundColor3 = pal.Side
+    side.BackgroundTransparency = math.clamp(currentTransparency + 0.05, 0, 0.85)
+    floatBtn.BackgroundColor3 = pal.Header
+
+    for _, f in ipairs(themedFrames) do
+        f.BackgroundColor3 = pal.Card
+        f.BackgroundTransparency = currentTransparency
+    end
+    for _, b in ipairs(themedButtons) do
+        b.BackgroundColor3 = pal.Action
+        b.TextColor3 = pal.Text
+    end
+    for _, l in ipairs(themedLabels) do
+        l.TextColor3 = pal.Text
+    end
+    for _, s in ipairs(themedSections) do
+        s.BackgroundColor3 = pal.Section
+        s.TextColor3 = pal.Muted
+    end
+    for _, badge in ipairs(themedStatusBadges) do
+        badge.BackgroundColor3 = pal.BadgeUnknown
+        badge.TextColor3 = pal.Text
+    end
+
+    for k, v in pairs(tabs) do
+        local isActive = (k == activeTabName)
+        v.Btn.BackgroundColor3 = isActive and pal.TabActive or pal.TabIdle
+        v.Btn.TextColor3 = isActive and Color3.fromRGB(255, 255, 255) or pal.Text
+    end
+end
+
+local function applyTransparency(val)
+    currentTransparency = math.clamp(val, 0, 0.75)
+    applyTheme(currentThemeName)
+end
+
+-- Flags & Helpers (giữ nguyên cho gameplay)
 local flags = {
     AutoFarmLevel = false,
     KillAura = false,
@@ -152,7 +244,6 @@ local flags = {
     TweenSpeed = 280,
 }
 
-local tabs = {}
 local function addTab(name)
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, -6, 0, 30)
@@ -171,7 +262,7 @@ local function addTab(name)
     page.BorderSizePixel = 0
     page.ScrollBarThickness = 4
     page.Visible = false
-    page.CanvasSize = UDim2.new(0, 0, 0, 520)
+    page.CanvasSize = UDim2.new(0, 0, 0, 540)
     page.Parent = content
 
     local layout = Instance.new("UIListLayout")
@@ -180,11 +271,11 @@ local function addTab(name)
 
     tabs[name] = {Btn = btn, Page = page}
     btn.MouseButton1Click:Connect(function()
+        activeTabName = name
         for k, v in pairs(tabs) do
-            local active = (k == name)
-            v.Page.Visible = active
-            v.Btn.BackgroundColor3 = active and Color3.fromRGB(42, 92, 68) or Color3.fromRGB(34, 38, 48)
+            v.Page.Visible = (k == name)
         end
+        applyTheme(currentThemeName)
     end)
     return page
 end
@@ -200,6 +291,7 @@ local function addSection(page, text)
     lbl.Text = "  " .. text
     lbl.Parent = page
     Instance.new("UICorner", lbl).CornerRadius = UDim.new(0, 4)
+    table.insert(themedSections, lbl)
 end
 
 local function addToggle(page, label, defaultState, callback)
@@ -210,6 +302,7 @@ local function addToggle(page, label, defaultState, callback)
     row.Text = ""
     row.Parent = page
     Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+    table.insert(themedFrames, row)
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1, -56, 1, 0)
@@ -221,6 +314,7 @@ local function addToggle(page, label, defaultState, callback)
     lbl.Font = Enum.Font.Gotham
     lbl.TextSize = 12
     lbl.Parent = row
+    table.insert(themedLabels, lbl)
 
     local status = Instance.new("TextLabel")
     status.Size = UDim2.fromOffset(42, 24)
@@ -252,12 +346,76 @@ local function addAction(page, label, callback)
     btn.Text = label
     btn.Parent = page
     Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    table.insert(themedButtons, btn)
     btn.MouseButton1Click:Connect(function()
         task.spawn(function() pcall(callback) end)
     end)
 end
 
--- Farm logic cải tiến (giữ trên đầu + noclip + tự đánh)
+-- Thẻ chỉ đọc cho Tab Status (không có callback, không đổi trạng thái khi bấm)
+local function addReadOnlyStatusCard(page, label, initialValue)
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, -6, 0, 36)
+    card.BackgroundColor3 = Color3.fromRGB(38, 42, 52)
+    card.BorderSizePixel = 0
+    card.Parent = page
+    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 6)
+    table.insert(themedFrames, card)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.56, -10, 1, 0)
+    lbl.Position = UDim2.fromOffset(10, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = label
+    lbl.TextColor3 = Color3.fromRGB(240, 244, 250)
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Font = Enum.Font.GothamSemibold
+    lbl.TextSize = 12
+    lbl.Parent = card
+    table.insert(themedLabels, lbl)
+
+    local val = Instance.new("TextLabel")
+    val.Size = UDim2.new(0.42, -8, 0, 24)
+    val.Position = UDim2.new(0.58, 0, 0.5, -12)
+    val.BackgroundColor3 = Color3.fromRGB(58, 62, 72)
+    val.Text = initialValue or "Unknown"
+    val.TextColor3 = Color3.fromRGB(240, 244, 250)
+    val.TextXAlignment = Enum.TextXAlignment.Center
+    val.Font = Enum.Font.Code
+    val.TextSize = 11
+    val.Parent = card
+    Instance.new("UICorner", val).CornerRadius = UDim.new(0, 5)
+    table.insert(themedStatusBadges, val)
+
+    return val
+end
+
+local function addEmptyTabNotice(page, tabTitle, reasonText)
+    addSection(page, tabTitle)
+    local box = Instance.new("Frame")
+    box.Size = UDim2.new(1, -6, 0, 66)
+    box.BackgroundColor3 = Color3.fromRGB(38, 42, 52)
+    box.BorderSizePixel = 0
+    box.Parent = page
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0, 6)
+    table.insert(themedFrames, box)
+
+    local txt = Instance.new("TextLabel")
+    txt.Size = UDim2.new(1, -16, 1, -12)
+    txt.Position = UDim2.fromOffset(8, 6)
+    txt.BackgroundTransparency = 1
+    txt.TextWrapped = true
+    txt.TextXAlignment = Enum.TextXAlignment.Left
+    txt.TextYAlignment = Enum.TextYAlignment.Top
+    txt.Font = Enum.Font.Gotham
+    txt.TextSize = 11
+    txt.TextColor3 = Color3.fromRGB(240, 244, 250)
+    txt.Text = reasonText
+    txt.Parent = box
+    table.insert(themedLabels, txt)
+end
+
+-- Farm logic (giữ nguyên)
 local QuestTable = {
     {MinLv = 1, MaxLv = 9, Quest = "BanditQuest1", Id = 1, Mob = "Bandit", Pos = CFrame.new(1059, 16, 1544)},
     {MinLv = 10, MaxLv = 14, Quest = "JungleQuest", Id = 1, Mob = "Monkey", Pos = CFrame.new(-1598, 36, 153)},
@@ -313,22 +471,25 @@ local function getEnemy(mobName)
     return best
 end
 
--- Tạo các Tab
+-- Tạo đúng 13 Tab theo thứ tự yêu cầu
 local pMain = addTab("Main Farm")
-local pStack = addTab("Stack Farm")
-local pSub = addTab("Sub Farm")
+local pStack = addTab("Stack Auto Farm")
+local pSub = addTab("Sub Farming")
 local pStatus = addTab("Status")
+local pPlayerStatus = addTab("Player-Status")
 local pFruit = addTab("Fruit")
-local pPlayer = addTab("Player")
-local pTravel = addTab("Travel")
-local pEsp = addTab("PVP-ESP")
-local pRaid = addTab("Raid-V4")
-local pSea = addTab("Sea-Shop")
+local pLocalPlayer = addTab("Local Player")
+local pPvpVisual = addTab("PvP-Visual")
+local pRaidMat = addTab("Raid-Material")
+local pRaceMirage = addTab("RaceV4-Mirage")
+local pSeaEvents = addTab("Sea Events")
+local pShop = addTab("Shop")
+local pSettings = addTab("Settings")
 
 tabs["Main Farm"].Page.Visible = true
-tabs["Main Farm"].Btn.BackgroundColor3 = Color3.fromRGB(42, 92, 68)
+applyTheme("Dark")
 
--- Main Farm
+-- 1. Main Farm
 addSection(pMain, "FARM CHÍNH")
 local statusLbl = Instance.new("TextLabel")
 statusLbl.Size = UDim2.new(1, -6, 0, 26)
@@ -378,41 +539,62 @@ addToggle(pMain, "Auto Katakuri (UI)", false, function() end)
 addToggle(pMain, "Auto Bone (UI)", false, function() end)
 addToggle(pMain, "Accept Quest", true, function() end)
 
--- Stack Farm
+-- 2. Stack Auto Farm
 addSection(pStack, "STACK AUTO FARM")
 for _, name in ipairs({"Auto Elite", "Auto Pirate Raid", "Auto Dough King", "Auto Soul Guitar", "Auto CDK"}) do
     addToggle(pStack, name .. " (UI)", false, function() end)
 end
 
--- Sub Farm
+-- 3. Sub Farming
 addSection(pSub, "SUB FARMING")
 for _, name in ipairs({"Auto Chest Hop", "Auto Observation V2", "Auto Saber Hop", "Auto Bartilo"}) do
     addToggle(pSub, name .. " (UI)", false, function() end)
 end
 
--- Status
-addSection(pStatus, "TRẠNG THÁI SERVER")
-for _, name in ipairs({"Server Status", "Mirage Status", "Kitsune Status", "Full Moon Status"}) do
-    addToggle(pStatus, name .. " (UI)", false, function() end)
-end
+-- 4. Status (Bảng thông tin chỉ đọc)
+addSection(pStatus, "STATUS (CHỈ ĐỌC)")
+local clientTimeLbl = addReadOnlyStatusCard(pStatus, "Client Time", "Unknown")
+addReadOnlyStatusCard(pStatus, "Dimension Kill", "Unknown")
+addReadOnlyStatusCard(pStatus, "Elite Hunter", "Unknown")
+addReadOnlyStatusCard(pStatus, "Mirage Island", "Unknown")
+addReadOnlyStatusCard(pStatus, "Kitsune Island", "Unknown")
+addReadOnlyStatusCard(pStatus, "Frozen Dimension", "Unknown")
+pStatus.CanvasSize = UDim2.new(0, 0, 0, 295)
 
--- Fruit
+task.spawn(function()
+    while gui.Parent do
+        local sec = math.floor(workspace.DistributedGameTime)
+        local mins = math.floor(sec / 60)
+        local rem = sec % 60
+        clientTimeLbl.Text = string.format("%02d:%02d", mins, rem)
+        task.wait(1)
+    end
+end)
+
+-- 5. Player-Status (Khung trống / báo thiếu nguồn dữ liệu)
+addEmptyTabNotice(
+    pPlayerStatus,
+    "PLAYER-STATUS",
+    "Chưa có nguồn dữ liệu thực tế trong mã nguồn hiện tại cho tab Player-Status. Khung giao diện đang để trống, không tạo dữ liệu giả."
+)
+
+-- 6. Fruit
 addSection(pFruit, "FRUIT")
 for _, name in ipairs({"Auto Collect Fruit", "Auto Store Fruit", "Snipe Fruit"}) do
     addToggle(pFruit, name .. " (UI)", false, function() end)
 end
 
--- Player
-addSection(pPlayer, "LOCAL PLAYER")
-addToggle(pPlayer, "Speed 45", false, function(on)
+-- 7. Local Player
+addSection(pLocalPlayer, "LOCAL PLAYER")
+addToggle(pLocalPlayer, "Speed 45", false, function(on)
     flags.Speed = on
     local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
     if hum then hum.WalkSpeed = on and 45 or 16 end
 end)
-addToggle(pPlayer, "Noclip", false, function(on) flags.Noclip = on end)
-addToggle(pPlayer, "Walk Water (UI)", false, function(on) flags.WalkWater = on end)
-addToggle(pPlayer, "Auto Buso (UI)", false, function() end)
-addToggle(pPlayer, "Auto Race V3/V4 (UI)", false, function() end)
+addToggle(pLocalPlayer, "Noclip", false, function(on) flags.Noclip = on end)
+addToggle(pLocalPlayer, "Walk Water (UI)", false, function(on) flags.WalkWater = on end)
+addToggle(pLocalPlayer, "Auto Buso (UI)", false, function() end)
+addToggle(pLocalPlayer, "Auto Race V3/V4 (UI)", false, function() end)
 
 RunService.Stepped:Connect(function()
     if flags.Noclip and LocalPlayer.Character then
@@ -422,28 +604,10 @@ RunService.Stepped:Connect(function()
     end
 end)
 
--- Travel
-addSection(pTravel, "TRAVEL")
-addAction(pTravel, "Rejoin Server", function()
-    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
-end)
-addAction(pTravel, "Server Hop", function()
-    local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=50"
-    local ok, res = pcall(function() return HttpService:JSONDecode(game:HttpGet(url)) end)
-    if ok and res and res.data then
-        for _, s in ipairs(res.data) do
-            if s.playing < s.maxPlayers and s.id ~= game.JobId then
-                TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
-                break
-            end
-        end
-    end
-end)
-
--- PVP-ESP
+-- 8. PvP-Visual (giữ ESP Players + Travel actions hiện có)
 local espFolder = Instance.new("Folder", gui)
-addSection(pEsp, "VISUAL / ESP")
-addToggle(pEsp, "ESP Players", false, function(on)
+addSection(pPvpVisual, "VISUAL / ESP")
+addToggle(pPvpVisual, "ESP Players", false, function(on)
     flags.EspPlayer = on
     if not on then espFolder:ClearAllChildren() return end
     task.spawn(function()
@@ -471,17 +635,71 @@ addToggle(pEsp, "ESP Players", false, function(on)
     end)
 end)
 for _, name in ipairs({"ESP Boss", "ESP Chests", "ESP Island", "ESP Fruit"}) do
-    addToggle(pEsp, name .. " (UI)", false, function() end)
+    addToggle(pPvpVisual, name .. " (UI)", false, function() end)
 end
+addAction(pPvpVisual, "Rejoin Server", function()
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+end)
+addAction(pPvpVisual, "Server Hop", function()
+    local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=50"
+    local ok, res = pcall(function() return HttpService:JSONDecode(game:HttpGet(url)) end)
+    if ok and res and res.data then
+        for _, s in ipairs(res.data) do
+            if s.playing < s.maxPlayers and s.id ~= game.JobId then
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+                break
+            end
+        end
+    end
+end)
 
--- Raid-V4
-addSection(pRaid, "RAID & RACE V4")
-for _, name in ipairs({"Enable Raid", "Auto Trial", "Auto Train", "TP Temple of Time"}) do
-    addToggle(pRaid, name .. " (UI)", false, function() end)
-end
+-- 9. Raid-Material
+addEmptyTabNotice(
+    pRaidMat,
+    "RAID-MATERIAL",
+    "Tab Raid-Material chưa có nội dung/nguồn dữ liệu trong mã nguồn hiện tại; giữ khung trống."
+)
 
--- Sea-Shop
-addSection(pSea, "SEA EVENTS & SHOP")
-for _, name in ipairs({"Auto Shark", "Auto Piranha", "Auto Buy Bone", "Auto Buy Fruit"}) do
-    addToggle(pSea, name .. " (UI)", false, function() end)
-end
+-- 10. RaceV4-Mirage
+addEmptyTabNotice(
+    pRaceMirage,
+    "RACEV4-MIRAGE",
+    "Tab RaceV4-Mirage chưa có nội dung/nguồn dữ liệu trong mã nguồn hiện tại; giữ khung trống."
+)
+
+-- 11. Sea Events
+addEmptyTabNotice(
+    pSeaEvents,
+    "SEA EVENTS",
+    "Tab Sea Events chưa có nội dung/nguồn dữ liệu trong mã nguồn hiện tại; giữ khung trống."
+)
+
+-- 12. Shop
+addEmptyTabNotice(
+    pShop,
+    "SHOP",
+    "Tab Shop chưa có nội dung/nguồn dữ liệu trong mã nguồn hiện tại; giữ khung trống."
+)
+
+-- 13. Settings (chỉ cài đặt giao diện)
+addSection(pSettings, "UI SETTINGS")
+addAction(pSettings, "Theme: Đổi Dark / Light", function()
+    applyTheme(currentThemeName == "Dark" and "Light" or "Dark")
+end)
+addAction(pSettings, "UI Scale: 0.85x / 1.0x / 1.15x", function()
+    local nextScale = (uiScale.Scale < 0.95 and 1.0) or (uiScale.Scale < 1.05 and 1.15) or 0.85
+    uiScale.Scale = nextScale
+end)
+addAction(pSettings, "UI Transparency: Đổi độ trong suốt", function()
+    local nextTr = (currentTransparency < 0.15 and 0.3) or (currentTransparency < 0.45 and 0.55) or 0
+    applyTransparency(nextTr)
+end)
+addAction(pSettings, "Reset UI (Kích thước & Vị trí)", function()
+    main.Size = DEFAULT_SIZE
+    main.Position = DEFAULT_POS
+    uiScale.Scale = 1
+    currentTransparency = 0
+    applyTheme("Dark")
+end)
+addReadOnlyStatusCard(pSettings, "Version", UI_VERSION)
+pSettings.CanvasSize = UDim2.new(0, 0, 0, 275)
